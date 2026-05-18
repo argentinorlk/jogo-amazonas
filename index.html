@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jogo das Amazonas 3D</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    text-align: center;
+    background: linear-gradient(135deg,#74ebd5,#acb6e5);
+}
+
+h1{
+    color: white;
+    text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+}
+
+#info{
+    color: white;
+    font-size: 20px;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+button{
+    padding: 10px 15px;
+    border: none;
+    border-radius: 10px;
+    background: #ff6b6b;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.2s;
+}
+
+button:hover{
+    transform: scale(1.05);
+    background: #e55039;
+}
+
+#board{
+    display: grid;
+    grid-template-columns: repeat(8, 70px);
+    justify-content: center;
+    gap: 5px;
+    margin-top: 20px;
+}
+
+.cell{
+    width: 70px;
+    height: 70px;
+    border-radius: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 34px;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+}
+
+.light{
+    background: #ffffff;
+}
+
+.dark{
+    background: #dfe6e9;
+}
+
+.cell:hover{
+    transform: scale(1.08);
+}
+
+.selected{
+    background: #ffeaa7 !important;
+    transform: scale(1.12);
+}
+
+.move{
+    background: #55efc4 !important;
+}
+
+.block{
+    background: #fab1a0 !important;
+}
+
+.piece{
+    filter: drop-shadow(2px 3px 3px rgba(0,0,0,0.5));
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🎮 Jogo das Amazonas 3D</h1>
+
+<div id="info">Vez das Brancas</div>
+
+<button onclick="restart()">Reiniciar Jogo</button>
+
+<div id="board"></div>
+
+<script>
+
+const board = document.getElementById("board");
+const info = document.getElementById("info");
+
+const size = 8;
+
+let grid = [];
+
+let current = "white";
+
+let selected = null;
+
+let phase = "move";
+
+function start(){
+
+    grid = [];
+
+    for(let r=0; r<size; r++){
+
+        grid[r] = [];
+
+        for(let c=0; c<size; c++){
+
+            grid[r][c] = "";
+
+        }
+    }
+
+    // peças brancas
+    grid[0][0] = "white";
+    grid[0][2] = "white";
+    grid[0][5] = "white";
+    grid[0][7] = "white";
+
+    // peças pretas
+    grid[7][0] = "black";
+    grid[7][2] = "black";
+    grid[7][5] = "black";
+    grid[7][7] = "black";
+}
+
+function draw(){
+
+    board.innerHTML = "";
+
+    for(let r=0; r<size; r++){
+
+        for(let c=0; c<size; c++){
+
+            const cell = document.createElement("div");
+
+            cell.classList.add("cell");
+
+            if((r+c)%2==0){
+                cell.classList.add("light");
+            }
+            else{
+                cell.classList.add("dark");
+            }
+
+            const value = grid[r][c];
+
+            // peças
+            if(value==="white"){
+                cell.innerHTML="⚪";
+            }
+
+            if(value==="black"){
+                cell.innerHTML="⚫";
+            }
+
+            if(value==="block"){
+                cell.innerHTML="❌";
+            }
+
+            cell.classList.add("piece");
+
+            // seleção
+            if(selected &&
+               selected.r===r &&
+               selected.c===c){
+
+                cell.classList.add("selected");
+            }
+
+            // movimentos possíveis
+            if(selected && phase==="move"){
+
+                if(canMove(selected.r,selected.c,r,c)){
+
+                    if(grid[r][c]===""){
+
+                        cell.classList.add("move");
+
+                    }
+                }
+            }
+
+            // casas para bloquear
+            if(selected && phase==="block"){
+
+                if(canMove(selected.r,selected.c,r,c)){
+
+                    if(grid[r][c]===""){
+
+                        cell.classList.add("block");
+
+                    }
+                }
+            }
+
+            cell.onclick = ()=>clickCell(r,c);
+
+            board.appendChild(cell);
+        }
+    }
+}
+
+function canMove(r1,c1,r2,c2){
+
+    if(grid[r2][c2] !== ""){
+        return false;
+    }
+
+    // horizontal, vertical ou diagonal
+    if(
+        r1===r2 ||
+        c1===c2 ||
+        Math.abs(r1-r2)===Math.abs(c1-c2)
+    ){
+
+        let dr = Math.sign(r2-r1);
+        let dc = Math.sign(c2-c1);
+
+        let r = r1 + dr;
+        let c = c1 + dc;
+
+        while(r!==r2 || c!==c2){
+
+            if(grid[r][c] !== ""){
+
+                return false;
+
+            }
+
+            r += dr;
+            c += dc;
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
+function clickCell(r,c){
+
+    const value = grid[r][c];
+
+    // trocar seleção
+    if(value===current && phase==="move"){
+
+        selected = {r,c};
+
+        draw();
+
+        return;
+    }
+
+    // mover peça
+    if(selected && phase==="move"){
+
+        if(canMove(selected.r,selected.c,r,c)){
+
+            grid[r][c] = current;
+
+            grid[selected.r][selected.c] = "";
+
+            selected = {r,c};
+
+            phase = "block";
+
+            info.innerText = "Escolhe uma casa para bloquear";
+
+            draw();
+        }
+
+        return;
+    }
+
+    // bloquear casa
+    if(selected && phase==="block"){
+
+        if(canMove(selected.r,selected.c,r,c)){
+
+            grid[r][c] = "block";
+
+            selected = null;
+
+            phase = "move";
+
+            current =
+                current==="white"
+                ? "black"
+                : "white";
+
+            info.innerText =
+                current==="white"
+                ? "Vez das Brancas"
+                : "Vez das Pretas";
+
+            draw();
+        }
+    }
+}
+
+function restart(){
+
+    start();
+
+    current = "white";
+
+    selected = null;
+
+    phase = "move";
+
+    info.innerText = "Vez das Brancas";
+
+    draw();
+}
+
+start();
+
+draw();
+
+</script>
+
+</body>
+</html>
